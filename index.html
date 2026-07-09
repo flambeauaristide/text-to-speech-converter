@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Text to Speech Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <style>
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
+      /* Animation for speaking indicator */
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+      .speaking {
+        animation: pulse 1.5s infinite;
+      }
+    </style>
+  </head>
+  <body class="bg-gradient-to-br from-indigo-100 to-purple-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+      <div class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-indigo-800 mb-2">
+          Text to Speech Converter
+        </h1>
+        <p class="text-grey-600">
+          Transform your text into natural sounding speech instantly
+        </p>
+      </div>
+      <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+        <div class="p-6">
+          <div class="mb-6">
+            <label
+              for="text-input"
+              class="block text-sm font-medium text-gray-700 mb-2"
+              >Enter your text:</label
+            >
+            <div class="relative">
+              <textarea
+                id="text-input"
+                rows="8"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
+                placeholder="Type"
+              ></textarea>
+              <div class="absolute bottom-3 right-3 flex space-x-2">
+                <button
+                  id="clear-btn"
+                  class="p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                >
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+                <button
+                  id="sample-btn"
+                  class="p-2 text-indigo-500 hover:text-indigo-700 transition-colors"
+                >
+                  <i class="fas fa-magic"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div>
+              <label
+                for="voice-select"
+                class="block text-sm font-medium text-gray-700 mb-2"
+                >Select voice:</label
+              >
+              <select
+                id="voice-select"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option value="">Loading voices...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Settings:</label
+              >
+              <div class="flex items-center space-x-4">
+                <div class="flex-1">
+                  <label for="rate" class="block text-xs text-gray-500"
+                    >Speed</label
+                  >
+                  <input
+                    type="range"
+                    id="rate"
+                    min="0.5"
+                    max="2"
+                    step="0.1"
+                    value="1"
+                    class="w-full"
+                  />
+                  <div
+                    class="text-xs text-gray-500 text-center"
+                    id="rate-value"
+                  >
+                    1.0x
+                  </div>
+                </div>
+                <div class="flex-1">
+                  <label for="pitch" class="block text-xs text-gray-500"
+                    >Pitch</label
+                  >
+                  <input
+                    type="range"
+                    id="pitch"
+                    min="0.5"
+                    max="2"
+                    step="0.1"
+                    value="1"
+                    class="w-full"
+                  />
+                  <div
+                    class="text-xs text-gray-500 text-center"
+                    id="pitch-value"
+                  >
+                    1.0x
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-4">
+            <button
+              id="speak-btn"
+              class="flex items-center px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              <i class="fas fa-play mr-2"></i> Speak
+            </button>
+            <button
+              id="pause-btn"
+              class="flex items-center px-6 py-3 bg-yellow-500 text-white rounded-lg font-medium hover:bg-yellow-600 transition-colors"
+            >
+              <i class="fas fa-pause mr-2"></i> Pause
+            </button>
+            <button
+              id="resume-btn"
+              class="flex items-center px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
+            >
+              <i class="fas fa-redo mr-2"></i> Resume
+            </button>
+            <button
+              id="stop-btn"
+              class="flex items-center px-6 py-3 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+            >
+              <i class="fas fa-stop mr-2"></i> Stop
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="status-bar"
+          class="bg-gray-100 px-6 py-3 border-t border-gray-200 flex items-center justify-between"
+        >
+          <div class="flex items-center">
+            <div
+              id="status-icon"
+              class="w-3 h-3 rounded-full bg-gray-400 mr-2"
+            ></div>
+            <span id="status-text" class="text-sm text-gray-600">Ready</span>
+          </div>
+          <div id="char-count" class="text-sm text-gray-500">0 characters</div>
+        </div>
+      </div>
+      <div class="mt-8 bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">
+          Recent Conversions
+        </h2>
+        <div id="history-list" class="space-y-3 max-h-60 overflow-y-auto">
+          <div class="text-center text-gray-500 py-4">
+            No recent conversations yet
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        // DOM elements
+        const textInput = document.getElementById("text-input");
+        const voiceSelect = document.getElementById("voice-select");
+        const rateInput = document.getElementById("rate");
+        const pitchInput = document.getElementById("pitch");
+        const rateValue = document.getElementById("rate-value");
+        const pitchValue = document.getElementById("pitch-value");
+        const speakBtn = document.getElementById("speak-btn");
+        const pauseBtn = document.getElementById("pause-btn");
+        const resumeBtn = document.getElementById("resume-btn");
+        const stopBtn = document.getElementById("stop-btn");
+        const clearBtn = document.getElementById("clear-btn");
+        const sampleBtn = document.getElementById("sample-btn");
+        const statusIcon = document.getElementById("status-icon");
+        const statusText = document.getElementById("status-text");
+        const charCount = document.getElementById("char-count");
+        const historyList = document.getElementById("history-list");
+
+        // Speech synthesis
+        const synth = window.speechSynthesis;
+        let voices = [];
+        let utterance = null;
+        let isSpeaking = false;
+        let isPaused = false;
+        let history = JSON.parse(localStorage.getItem("ttsHistory")) || [];
+
+        // Update character count
+        textInput.addEventListener("input", () => {
+          const count = textInput.value.length;
+          charCount.textContent = `${count} character${count !== 1 ? "s" : ""}`;
+        });
+
+        // Load voices
+        function loadVoices() {
+          voices = synth.getVoices();
+          voiceSelect.innerHTML = "";
+
+          // Filter for english voices(you can remove this filter to show all voices)
+          const englishVoices = voices.filter((voice) =>
+            voice.lang.includes("en"),
+          );
+
+          englishVoices.forEach((voice) => {
+            const option = document.createElement("option");
+            option.textContent = `${voice.name} (${voice.lang})`;
+            option.setAttribute("data-name", voice.name);
+            voiceSelect.appendChild(option);
+          });
+
+          if (englishVoices.length > 0) {
+            voiceSelect.selectedIndex = 0;
+          } else {
+            voiceSelect.innerHTML =
+              '<option value="">No english voices available</option>';
+          }
+        }
+
+        // On voices changed
+        synth.onvoiceschanged = loadVoices;
+
+        // Initialise voices
+        loadVoices();
+
+        // Update rate/pitch display values
+        rateInput.addEventListener("input", () => {
+          rateValue.textContent = `${rateInput.value}x`;
+        });
+
+        pitchInput.addEventListener("input", () => {
+          pitchValue.textContent = `${pitchInput.value}x`;
+        });
+
+        // Speak function
+        function speak() {
+          if (isSpeaking) {
+            synth.cancel();
+          }
+
+          if (textInput.value.trim() === "") {
+            updateStatus("Please enter some text", "error");
+            return;
+          }
+
+          utterance = new SpeechSynthesisUtterance(textInput.value);
+
+          const selectedOption =
+            voiceSelect.selectedOptions[0].getAttribute("data-name");
+          const selectedVoice = voices.find(
+            (voice) => voice.name === selectedOption,
+          );
+
+          if (selectedVoice) {
+            utterance.voice = selectedVoice;
+          }
+
+          utterance.rate = parseFloat(rateInput.value);
+          utterance.pitch = parseFloat(pitchInput.value);
+
+          utterance.onstart = () => {
+            isSpeaking = true;
+            isPaused = false;
+            updateStatus("Speaking", "speaking");
+            speakBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            statusIcon.classList.add("speaking");
+          };
+
+          utterance.onend = () => {
+            isSpeaking = false;
+            updateStatus("Finished", "finished");
+            speakBtn.disabled = false;
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = true;
+            stopBtn.disabled = true;
+            statusIcon.classList.remove("speaking");
+
+            // Add to history
+            addToHistory(textInput.value);
+          };
+
+          utterance.onpause = () => {
+            isPaused = true;
+            updateStatus("Paused", "paused");
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = false;
+            statusIcon.classList.remove("speaking");
+          };
+
+          utterance.onresume = () => {
+            isPaused = false;
+            updateStatus("Speaking", "speaking");
+            pauseBtn.disabled = false;
+            resumeBtn.disabled = true;
+            statusIcon.classList.add("speaking");
+          };
+
+          utterance.onerror = (event) => {
+            isSpeaking = false;
+            updateStatus(`Error: ${event.error}`, "error");
+            speakBtn.disabled = false;
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = true;
+            stopBtn.disabled = true;
+            statusIcon.classList.remove("speaking");
+          };
+
+          synth.speak(utterance);
+        }
+
+        // Update status
+        function updateStatus(text, type) {
+          statusText.textContent = text;
+
+          // Reset classes
+          statusIcon.className = "w-3 h-3 rounded-full mr-2";
+
+          switch (type) {
+            case "speaking":
+              statusIcon.classList.add("bg-green-500", "speaking");
+              break;
+            case "paused":
+              statusIcon.classList.add("bg-yellow-500");
+              break;
+            case "finished":
+              statusIcon.classList.add("bg-blue-50");
+              break;
+            case "error":
+              statusIcon.classList.add("bg-red-500");
+              break;
+            default:
+              statusIcon.classList.add("bg-gray-400");
+          }
+        }
+
+        // Add to history
+        function addToHistory(text) {
+          if (text.trim() === "") return;
+
+          // Limit history to 10 items
+          if (history.length >= 10) {
+            history.pop();
+          }
+
+          // Add to the beginning of the array
+          history.unshift({
+            text: text,
+            timestamp: new Date().toLocaleString(),
+          });
+
+          localStorage.setItem("ttsHistory", JSON.stringify(history));
+          renderHistory();
+        }
+
+        // Render history
+        function renderHistory() {
+          if (history.length === 0) {
+            historyList.innerHTML =
+              '<div class="text-center text-gray-500 py-4">No recent conversations yet</div>';
+            return;
+          }
+
+          historyList.innerHTML = "";
+
+          history.forEach((item, index) => {
+            const historyItem = document.createElement("div");
+            historyItem.className =
+              "bg-gray-50 p-3 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer";
+            historyItem.innerHTML = `
+            <div class="flex justify-between items-start">
+              <div class="flex-1 truncate mr-2">${item.text}</div>
+              <small class="text-gray-400 whitespace-nowrap">${item.timestamp}</small>
+              </div>
+            `;
+
+            historyItem.addEventListener("click", () => {
+              textInput.value = item.text;
+              charCount.textContent = `${item.text.length} character${item.text.length !== 1 ? "s" : ""}`;
+            });
+
+            historyList.appendChild(historyItem);
+          });
+        }
+
+        // Initialise history
+        renderHistory();
+
+        // Button event listeners
+        speakBtn.addEventListener("click", speak);
+
+        pauseBtn.addEventListener("click", () => {
+          if (isSpeaking && !isPaused) {
+            synth.pause();
+          }
+        });
+
+        resumeBtn.addEventListener("click", () => {
+          if (isSpeaking && isPaused) {
+            synth.resume();
+          }
+        });
+
+        stopBtn.addEventListener("click", () => {
+          if (isSpeaking) {
+            synth.cancel();
+          }
+        });
+
+        clearBtn.addEventListener("click", () => {
+          textInput.value = "";
+          charCount.textContent = "0 characters";
+        });
+
+        sampleBtn.addEventListener("click", () => {
+          const sampleText =
+            "Hello! Welcome to Text to Speech Converter. This tool allows you to convert written text into spoken words. You can adjust voice, speed, and pitch to customise your listening experience. Try it out with your own text!";
+          textInput.value = sampleText;
+          charCount.textContent = `${sampleText.length} characters`;
+        });
+
+        // Disable pause/resume/stop buttons initially
+        pauseBtn.disabled = true;
+        resumeBtn.disabled = true;
+        stopBtn.disabled = true;
+      });
+    </script>
+  </body>
+</html>
